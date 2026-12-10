@@ -446,6 +446,11 @@ html[data-theme="dark"] .mobile-nav{background:rgba(8,29,20,.98);border-color:#8
           <span class="library-category-copy"><strong>Nefis Zikirleri</strong><small>Nefsin terbiyesi ve manevi arınma için sıralı zikirler</small></span>
           <span class="library-category-arrow">›</span>
         </button>
+        <button type="button" class="library-category-card" onclick="openRecepZikirleri()">
+          <span class="library-category-icon">☪</span>
+          <span class="library-category-copy"><strong>Recep Ayı Zikirleri</strong><small>Hicri gününe göre her günün 1000 defalık zikri</small></span>
+          <span class="library-category-arrow">›</span>
+        </button>
       </div>
       <div id="nefisCategoryDetail" class="hidden">
         <div class="group" style="padding:14px 18px 20px">
@@ -470,6 +475,14 @@ html[data-theme="dark"] .mobile-nav{background:rgba(8,29,20,.98);border-color:#8
           <div id="nefisZikirList"></div>
         </div>
       </div>
+      <div id="recepCategoryDetail" class="hidden">
+        <div class="group" style="padding:14px 18px 20px">
+          <button type="button" class="btn reset" onclick="backToZikirCategories()">← Zikir kategorilerine dön</button>
+          <h2 class="library-heading">Recep Ayı Zikirleri</h2>
+          <p class="library-intro">Her zikir, ilgili Hicri günde 1000 defa çekilir. Sayaçlar gün ve Hicri yıl bazında ayrı ayrı saklanır.</p>
+          <div id="recepZikirContent"></div>
+        </div>
+      </div>
     </div>
   </section>
 </main>
@@ -488,6 +501,17 @@ html[data-theme="dark"] .mobile-nav{background:rgba(8,29,20,.98);border-color:#8
   <button type="button" class="zm-close" onclick="closeZikirmatik()">Kapat</button>
  </div>
 </div>
+<style>
+.recep-day-card{background:linear-gradient(145deg,#fffdf7,#f6efdc);border:1px solid #e5d4aa;border-radius:17px;padding:17px;margin:14px 0;box-shadow:0 7px 20px #203b260b}
+.recep-day-title{font:normal 21px Georgia,serif;color:#174b35;margin:0 0 6px}
+.recep-day-sub{font-size:13px;color:#8a7651;margin-bottom:12px}
+.recep-zikir-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 4px;border-top:1px solid #e9dfca}
+.recep-zikir-name{font-weight:700;color:#244633}.recep-zikir-name small{display:block;font-weight:500;color:#98783c;margin-top:4px}
+.recep-status{border-radius:12px;padding:13px;background:#edf3e8;color:#28583b;margin-top:12px;line-height:1.6}
+.recep-outside{padding:22px;text-align:center;background:#f7f0df;border-radius:15px;color:#705b35;line-height:1.7}
+.recep-progress{font-size:13px;color:#806b45;margin:12px 0}
+@media(max-width:700px){.recep-day-card{padding:13px}.recep-zikir-row{align-items:flex-start;flex-direction:column}.recep-zikir-row .counter{width:100%}}
+</style>
 <script>
 const days=[
 [['300','Yâ Hafîz'],['1000','Lâ havle velâ kuvvete illâ billâhi’l-Aliyyi’l-Azîm'],['1000','Yâ Seriyy, Yâ Karîb']],
@@ -501,6 +525,13 @@ const days=[
 const evrad=[['100','Estağfirullâh el-Azîm'],['200','Lâ ilâhe illallah'],['100','Allahümme salli alâ seyyidinâ Muhammedin ve alâ âlihî ve sahbihî ve sellim bi adedi ilmike'],['100','Fâtiha-i Şerife'],['100','Allahümme salli ve sellim ve bârik alâ seyyidinâ Muhammedin ve alâ âlihî adede inâmi’llahi ve ifdâlihî']];
 const hibe=[['100','Estağfirullâh el-Azîm'],['20','Fâtiha-i Şerife'],['20','Âyetü’l-Kürsî'],['40','İhlâs-ı Şerif']];
 const weekdayNames=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+const recepZikirleri=[
+ 'Yâ Rahmân','Yâ Rahîm','Yâ Selâm','Yâ Mü’min','Yâ Cebbâr','Yâ Mütekebbir',
+ 'Yâ Bâri','Yâ Kahhâr','Yâ Fettâh','Yâ Kâbıd','Yâ Hâfıd','Yâ Basîr',
+ 'Yâ Gafûr','Yâ Aliyy','Yâ Celîl','Yâ Bâis','Yâ Hakk','Yâ Metîn',
+ 'Yâ Hamîd','Yâ Zâhir','Yâ Berr','Yâ Raûf','Yâ Mâlikü’l-Mülk','Yâ Muksit',
+ 'Yâ Ganiyy','Yâ Muğnî','Yâ Nâfi','Yâ Hâdî','Yâ Bedî','Yâ Vâris'
+];
 let state={};try{state=JSON.parse(localStorage.getItem('zikirTakipState')||'{}')||{};}catch(e){state={};}
 let libraryState={};try{libraryState=JSON.parse(localStorage.getItem('zikirKutuphaneState')||'{}')||{};}catch(e){libraryState={};}
 
@@ -578,8 +609,49 @@ const dateKey=()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 function save(){writePersistentCopy('daily',state)}
 function keyFor(group,i){return dateKey()+'_'+group+'_'+i}
 function openZikirLibrary(){showPage('library');backToZikirCategories()}
-function backToZikirCategories(){document.getElementById('libraryCategories').classList.remove('hidden');document.getElementById('nefisCategoryDetail').classList.add('hidden');window.scrollTo({top:0,behavior:'smooth'})}
-function openNefisZikirleri(){document.getElementById('libraryCategories').classList.add('hidden');document.getElementById('nefisCategoryDetail').classList.remove('hidden');renderNefisZikirleri();window.scrollTo({top:0,behavior:'smooth'})}
+function backToZikirCategories(){
+ document.getElementById('libraryCategories').classList.remove('hidden');
+ document.getElementById('nefisCategoryDetail').classList.add('hidden');
+ document.getElementById('recepCategoryDetail').classList.add('hidden');
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function openNefisZikirleri(){
+ document.getElementById('libraryCategories').classList.add('hidden');
+ document.getElementById('recepCategoryDetail').classList.add('hidden');
+ document.getElementById('nefisCategoryDetail').classList.remove('hidden');
+ renderNefisZikirleri();window.scrollTo({top:0,behavior:'smooth'});
+}
+function openRecepZikirleri(){
+ document.getElementById('libraryCategories').classList.add('hidden');
+ document.getElementById('nefisCategoryDetail').classList.add('hidden');
+ document.getElementById('recepCategoryDetail').classList.remove('hidden');
+ renderRecepZikirleri(currentHijriInfo.day,currentHijriInfo.month,currentHijriInfo.year,currentHijriInfo.monthLength);
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function recepRecordKey(year,index){return 'recep_'+year+'_'+(index+1)}
+function recepIsComplete(index,year){
+ const rec=libraryState[recepRecordKey(year,index)]||{};
+ return !!rec.done||(Number(rec.count)||0)>=1000;
+}
+function renderRecepZikirleri(day,month,year,monthLength){
+ const host=document.getElementById('recepZikirContent');if(!host)return;
+ if(month!=='Recep'||!day){
+  host.innerHTML='<div class="recep-outside">Recep ayı dışında olduğumuz için bugünün Recep ayı zikri bulunmuyor.<br>Recep ayı başladığında Hicri günün zikri burada otomatik gösterilecek.</div>';return;
+ }
+ let indices=[day-1];
+ if(monthLength===29&&day===29)indices=[28,29];
+ if(day<1||day>30)indices=[];
+ if(!indices.length){host.innerHTML='<div class="recep-outside">Recep ayının günlük zikir listesi bu Hicri gün için mevcut değil.</div>';return;}
+ const completed=recepZikirleri.filter((_,i)=>recepIsComplete(i,year)).length;
+ const rows=indices.map(i=>{
+  const key=recepRecordKey(year,i),rec=libraryState[key]||{},count=Number(rec.count)||0,done=recepIsComplete(i,year),name=recepZikirleri[i];
+  const safeName=name.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+  return '<div class="recep-zikir-row"><div class="recep-zikir-name">'+(i+1)+'. Gün • '+name+'<small>1000 defa hedef'+(done?' • ✓ Tamamlandı':'')+'</small></div><div class="counter"><span class="count">'+Math.min(count,1000).toLocaleString('tr-TR')+' / 1.000</span><button type="button" class="btn plus" onclick="openLibraryZikirmatik(\''+key+'\',1000,\''+safeName+'\')">☾ Sayacı Aç</button></div></div>';
+ }).join('');
+ const todayDone=indices.every(i=>recepIsComplete(i,year)),allDone=recepZikirleri.every((_,i)=>recepIsComplete(i,year));
+ const finalNote=allDone?'<div class="recep-status"><strong>Recep ayı zikirleri tamamlandı.</strong><br>30. günün zikri de bittikten sonra 2 rekât şükür namazı kılınacak ve dua edilecek.</div>':'';
+ host.innerHTML='<div class="recep-day-card"><h3 class="recep-day-title">Recep '+day+'. Gün</h3><div class="recep-day-sub">'+year+' Hicri yılı • Günlük hedef: '+(indices.length*1000).toLocaleString('tr-TR')+' zikir</div>'+rows+'<div class="recep-progress">30 zikrin tamamlananı: '+completed+' / 30</div>'+(todayDone?'<div class="recep-status">Bugünün zikir hedefi tamamlandı. Allah kabul etsin.</div>':'')+finalNote+'</div>';
+}
 function renderNefisZikirleri(){
  const host=document.getElementById('nefisZikirList');if(!host)return;
  host.innerHTML=nefisZikirleri.map((z,i)=>{
@@ -620,9 +692,10 @@ function add(k,n,target){state[k]=state[k]||{count:0,done:false};state[k].count=
 function resetItem(k){state[k]={count:0,done:false};save();render();flashMessage('Zikir sayacı sıfırlandı') }
 function addGeneral(n){state.general=(state.general||0)+n;save();document.getElementById('matikNumber').textContent=state.general}
 function resetGeneral(){state.general=0;save();document.getElementById('matikNumber').textContent=0;flashMessage('Genel sayaç sıfırlandı')}
+let currentHijriInfo={day:0,month:'',year:0,monthLength:30};
 function render(){
  const d=new Date(),day=d.getDay();document.getElementById('todayDate').textContent=d.toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric',weekday:'long'});
- let hijriText='';
+ let hijriText='',hijriDay=0,hijriMonth='',hijriYear=0,hijriMonthLength=30;
  // Diyanet Türkiye takvimindeki ay başlangıçları. Gün hesabı yerel saat diliminden
  // etkilenmemesi için UTC günleri üzerinden yapılır.
  const hijriStarts=[
@@ -643,16 +716,27 @@ function render(){
   }
   if(active){
    const elapsed=Math.floor((todayUtc-active.startUtc)/86400000);
-   hijriText=(elapsed+1)+' '+active.item[2]+' '+active.item[3];
+   hijriDay=elapsed+1;hijriMonth=active.item[2];hijriYear=active.item[3];
+   const activeIndex=hijriStarts.indexOf(active.item),nextStart=hijriStarts[activeIndex+1];
+   if(nextStart){const np=nextStart[0].split('-').map(Number);hijriMonthLength=Math.round((Date.UTC(np[0],np[1]-1,np[2])-active.startUtc)/86400000);}
+   hijriText=hijriDay+' '+hijriMonth+' '+hijriYear;
   }else{
    // Takvim tablosunun kapsamadığı eski tarihler için geriye dönük genel takvim.
    const hp=new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura',{day:'numeric',month:'numeric',year:'numeric'}).formatToParts(d);
    const hv=Object.fromEntries(hp.filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));
    const hm=['','Muharrem','Safer','Rebiülevvel','Rebiülahir','Cemaziyelevvel','Cemaziyelahir','Recep','Şaban','Ramazan','Şevval','Zilkade','Zilhicce'];
    const monthNo=Number(hv.month);
-   if(hv.day&&hv.year&&hm[monthNo])hijriText=hv.day+' '+hm[monthNo]+' '+hv.year;
+   hijriDay=Number(hv.day)||0;hijriYear=Number(hv.year)||0;hijriMonth=hm[monthNo]||'';
+   if(hijriDay&&hijriYear&&hijriMonth){
+    hijriText=hijriDay+' '+hijriMonth+' '+hijriYear;
+    let probe=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+    for(let n=1;n<=31;n++){probe.setDate(probe.getDate()+1);const pp=new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura',{day:'numeric',month:'numeric',year:'numeric'}).formatToParts(probe);const pv=Object.fromEntries(pp.filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));if(Number(pv.month)!==monthNo||Number(pv.year)!==hijriYear){hijriMonthLength=n;break;}}
+   }
   }
- }catch(e){hijriText=''}document.getElementById('hijriHint').textContent=(hijriText?hijriText+' • ':'')+weekdayNames[day]+' • Günlük zikir listen';const weekIndex=(day+6)%7;renderList('weekdayList',days[weekIndex],'week');renderList('evradList',evrad,'evrad');renderList('hibeList',hibe,'hibe');renderList('duaList',[['1','Dua']],'dua');
+ }catch(e){hijriText=''}
+ currentHijriInfo={day:hijriDay,month:hijriMonth,year:hijriYear,monthLength:hijriMonthLength};
+ renderRecepZikirleri(hijriDay,hijriMonth,hijriYear,hijriMonthLength);
+ document.getElementById('hijriHint').textContent=(hijriText?hijriText+' • ':'')+weekdayNames[day]+' • Günlük zikir listen';const weekIndex=(day+6)%7;renderList('weekdayList',days[weekIndex],'week');renderList('evradList',evrad,'evrad');renderList('hibeList',hibe,'hibe');renderList('duaList',[['1','Dua']],'dua');
  document.getElementById('matikNumber').textContent=state.general||0;
  const items=[...days[weekIndex],...evrad,...hibe,[1,'Dua']],groups=['week','evrad','hibe','dua'];let total=items.length,completed=0;
  groups.forEach((g)=>{let arr=g==='week'?days[weekIndex]:g==='evrad'?evrad:g==='hibe'?hibe:[['1','Dua']];arr.forEach((_,i)=>{if(state[keyFor(g,i)]?.done)completed++})});
@@ -677,7 +761,10 @@ function addZikirmatik(amount){
  if(activeZikirmatikStore==='library'){
   libraryState[activeZikirmatikKey]=libraryState[activeZikirmatikKey]||{count:0};
   libraryState[activeZikirmatikKey].count=(Number(libraryState[activeZikirmatikKey].count)||0)+Number(amount||0);
-  saveLibraryState();renderNefisZikirleri();
+  if(activeZikirmatikKey.startsWith('recep_')&&libraryState[activeZikirmatikKey].count>=activeZikirmatikTarget)libraryState[activeZikirmatikKey].done=true;
+  saveLibraryState();
+  if(activeZikirmatikKey.startsWith('recep_'))renderRecepZikirleri(currentHijriInfo.day,currentHijriInfo.month,currentHijriInfo.year,currentHijriInfo.monthLength);
+  else renderNefisZikirleri();
  }else{
   add(activeZikirmatikKey,amount,activeZikirmatikTarget);
  }
@@ -692,7 +779,9 @@ function closeZikirmatikResetConfirm(){document.getElementById('zmResetConfirm')
 function confirmZikirmatikReset(){
  if(!activeZikirmatikKey)return;
  if(activeZikirmatikStore==='library'){
-  libraryState[activeZikirmatikKey]={count:0};saveLibraryState();renderNefisZikirleri();
+  libraryState[activeZikirmatikKey]={count:0,done:false};saveLibraryState();
+  if(activeZikirmatikKey.startsWith('recep_'))renderRecepZikirleri(currentHijriInfo.day,currentHijriInfo.month,currentHijriInfo.year,currentHijriInfo.monthLength);
+  else renderNefisZikirleri();
  }else{
   state[activeZikirmatikKey]={count:0,done:false};save();render();
  }
