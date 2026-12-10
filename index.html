@@ -376,6 +376,10 @@ html[data-theme="dark"] .mobile-nav{background:rgba(8,29,20,.98);border-color:#8
     <section id="zikirs">
       <div class="panel">
         <div class="panel-title"><span class="title-mark">✦</span> Bugünün Zikirleri <span class="title-mark">✦</span></div>
+        <div class="group" id="recepHomeSection" style="display:none">
+          <div class="group-head gold"><span class="head-icon">☾</span> Recep Ayında Çekilecek Zikirler</div>
+          <div id="recepZikirContent"></div>
+        </div>
         <div class="group"><div class="group-head"><span class="head-icon">✧</span> Manevi Güçler İçin Zikirler</div><div id="weekdayList"></div></div>
         <div class="group"><div class="group-head"><span class="head-icon">▤</span> Günlük Evradı Şerif</div><div id="evradList"></div></div>
         <div class="group"><div class="group-head gold"><span class="head-icon">☾</span> Günlük Hibe Edilenler</div><div id="hibeList"></div></div>
@@ -446,11 +450,7 @@ html[data-theme="dark"] .mobile-nav{background:rgba(8,29,20,.98);border-color:#8
           <span class="library-category-copy"><strong>Nefis Zikirleri</strong><small>Nefsin terbiyesi ve manevi arınma için sıralı zikirler</small></span>
           <span class="library-category-arrow">›</span>
         </button>
-        <button type="button" class="library-category-card" onclick="openRecepZikirleri()">
-          <span class="library-category-icon">☪</span>
-          <span class="library-category-copy"><strong>Recep Ayı Zikirleri</strong><small>Hicri gününe göre her günün 1000 defalık zikri</small></span>
-          <span class="library-category-arrow">›</span>
-        </button>
+
       </div>
       <div id="nefisCategoryDetail" class="hidden">
         <div class="group" style="padding:14px 18px 20px">
@@ -473,14 +473,6 @@ html[data-theme="dark"] .mobile-nav{background:rgba(8,29,20,.98);border-color:#8
           </div>
           <div class="group-head"><span class="head-icon">✧</span> Sırasına Göre Zikir Cetvelimiz</div>
           <div id="nefisZikirList"></div>
-        </div>
-      </div>
-      <div id="recepCategoryDetail" class="hidden">
-        <div class="group" style="padding:14px 18px 20px">
-          <button type="button" class="btn reset" onclick="backToZikirCategories()">← Zikir kategorilerine dön</button>
-          <h2 class="library-heading">Recep Ayı Zikirleri</h2>
-          <p class="library-intro">Her zikir, ilgili Hicri günde 1000 defa çekilir. Sayaçlar gün ve Hicri yıl bazında ayrı ayrı saklanır.</p>
-          <div id="recepZikirContent"></div>
         </div>
       </div>
     </div>
@@ -612,21 +604,12 @@ function openZikirLibrary(){showPage('library');backToZikirCategories()}
 function backToZikirCategories(){
  document.getElementById('libraryCategories').classList.remove('hidden');
  document.getElementById('nefisCategoryDetail').classList.add('hidden');
- document.getElementById('recepCategoryDetail').classList.add('hidden');
  window.scrollTo({top:0,behavior:'smooth'});
 }
 function openNefisZikirleri(){
  document.getElementById('libraryCategories').classList.add('hidden');
- document.getElementById('recepCategoryDetail').classList.add('hidden');
  document.getElementById('nefisCategoryDetail').classList.remove('hidden');
  renderNefisZikirleri();window.scrollTo({top:0,behavior:'smooth'});
-}
-function openRecepZikirleri(){
- document.getElementById('libraryCategories').classList.add('hidden');
- document.getElementById('nefisCategoryDetail').classList.add('hidden');
- document.getElementById('recepCategoryDetail').classList.remove('hidden');
- renderRecepZikirleri(currentHijriInfo.day,currentHijriInfo.month,currentHijriInfo.year,currentHijriInfo.monthLength);
- window.scrollTo({top:0,behavior:'smooth'});
 }
 function recepRecordKey(year,index){return 'recep_'+year+'_'+(index+1)}
 function recepIsComplete(index,year){
@@ -634,10 +617,9 @@ function recepIsComplete(index,year){
  return !!rec.done||(Number(rec.count)||0)>=1000;
 }
 function renderRecepZikirleri(day,month,year,monthLength){
- const host=document.getElementById('recepZikirContent');if(!host)return;
- if(month!=='Recep'||!day){
-  host.innerHTML='<div class="recep-outside">Recep ayı dışında olduğumuz için bugünün Recep ayı zikri bulunmuyor.<br>Recep ayı başladığında Hicri günün zikri burada otomatik gösterilecek.</div>';return;
- }
+ const host=document.getElementById('recepZikirContent'),section=document.getElementById('recepHomeSection');if(!host||!section)return;
+ if(month!=='Recep'||!day){section.style.display='none';host.innerHTML='';return;}
+ section.style.display='block';
  let indices=[day-1];
  if(monthLength===29&&day===29)indices=[28,29];
  if(day<1||day>30)indices=[];
