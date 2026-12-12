@@ -69,6 +69,9 @@ jobs:
           python -m pip install plyvel
           python tools/inspect_backup.py
 
+      - name: Geçmiş zikir kayıtlarını JSON olarak uygulamaya aktar
+        run: node scripts/embed-json-backup.js
+
       - name: Android projesini oluştur
         run: npx cap add android
 
