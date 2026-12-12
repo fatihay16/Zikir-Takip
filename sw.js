@@ -1,4 +1,4 @@
-const CACHE_NAME = "zikir-takip-v10";
+const CACHE_NAME = "zikir-takip-v11";
 const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon.svg"];
 
 self.addEventListener("install", event => {
