@@ -380,6 +380,10 @@ html[data-theme="dark"] .mobile-nav{background:rgba(8,29,20,.98);border-color:#8
           <div class="group-head gold"><span class="head-icon">☾</span> Recep Ayında Çekilecek Zikirler</div>
           <div id="recepZikirContent"></div>
         </div>
+        <div class="group" id="shabanHomeSection" style="display:none">
+          <div class="group-head purple"><span class="head-icon">☾</span> Şaban Ayında Çekilecek Zikirler</div>
+          <div id="shabanZikirContent"></div>
+        </div>
         <div class="group"><div class="group-head"><span class="head-icon">✧</span> Manevi Güçler İçin Zikirler</div><div id="weekdayList"></div></div>
         <div class="group"><div class="group-head"><span class="head-icon">▤</span> Günlük Evradı Şerif</div><div id="evradList"></div></div>
         <div class="group"><div class="group-head gold"><span class="head-icon">☾</span> Günlük Hibe Edilenler</div><div id="hibeList"></div></div>
@@ -524,6 +528,13 @@ const recepZikirleri=[
  'Yâ Hamîd','Yâ Zâhir','Yâ Berr','Yâ Raûf','Yâ Mâlikü’l-Mülk','Yâ Muksit',
  'Yâ Ganiyy','Yâ Muğnî','Yâ Nâfi','Yâ Hâdî','Yâ Bedî','Yâ Vâris'
 ];
+const shabanZikirleri=[
+ 'Yâ Rahîm','Yâ Kuddûs','Yâ Azîz','Yâ Hâlık','Yâ Musavvir','Yâ Vehhâb',
+ 'Yâ Rezzâk','Yâ Muzill','Yâ Latîf','Yâ Azîm','Yâ Mukît','Yâ Celîl',
+ 'Yâ Mucîb','Yâ Vâsi','Yâ Mecîd','Yâ Muhsî','Yâ Mubdi','Yâ Hayy',
+ 'Yâ Kayyûm','Yâ Samed','Yâ Muahhir','Yâ Afuvv','Yâ Zü’l-Celâli ve’l-İkrâm',
+ 'Yâ Ganiyy','Yâ Mâni','Yâ Dârr','Yâ Nûr','Yâ Hâdî','Yâ Bâkî','Yâ Reşîd'
+];
 let state={};try{state=JSON.parse(localStorage.getItem('zikirTakipState')||'{}')||{};}catch(e){state={};}
 let libraryState={};try{libraryState=JSON.parse(localStorage.getItem('zikirKutuphaneState')||'{}')||{};}catch(e){libraryState={};}
 
@@ -634,6 +645,33 @@ function renderRecepZikirleri(day,month,year,monthLength){
  const finalNote=allDone?'<div class="recep-status"><strong>Recep ayı zikirleri tamamlandı.</strong><br>30. günün zikri de bittikten sonra 2 rekât şükür namazı kılınacak ve dua edilecek.</div>':'';
  host.innerHTML='<div class="recep-day-card"><h3 class="recep-day-title">Recep '+day+'. Gün</h3><div class="recep-day-sub">'+year+' Hicri yılı • Günlük hedef: '+(indices.length*1000).toLocaleString('tr-TR')+' zikir</div>'+rows+'<div class="recep-progress">30 zikrin tamamlananı: '+completed+' / 30</div>'+(todayDone?'<div class="recep-status">Bugünün zikir hedefi tamamlandı. Allah kabul etsin.</div>':'')+finalNote+'</div>';
 }
+function shabanRecordKey(year,index){return 'shaban_'+year+'_'+(index+1)}
+function shabanIsComplete(index,year){
+ const rec=libraryState[shabanRecordKey(year,index)]||{};
+ return !!rec.done||(Number(rec.count)||0)>=1000;
+}
+function renderShabanZikirleri(day,month,year,monthLength){
+ const host=document.getElementById('shabanZikirContent'),section=document.getElementById('shabanHomeSection');if(!host||!section)return;
+ if(month!=='Şaban'||!day){section.style.display='none';host.innerHTML='';return;}
+ section.style.display='block';
+ let indices=[day-1];
+ if(monthLength===29&&day===29)indices=[28,29];
+ if(day<1||day>30)indices=[];
+ if(!indices.length){host.innerHTML='<div class="recep-outside">Şaban ayının günlük zikir listesi bu Hicri gün için mevcut değil.</div>';return;}
+ const completed=shabanZikirleri.filter((_,i)=>shabanIsComplete(i,year)).length;
+ const rows=indices.map(i=>{
+  const key=shabanRecordKey(year,i),rec=libraryState[key]||{},count=Number(rec.count)||0,done=shabanIsComplete(i,year),name=shabanZikirleri[i];
+  const safeName=name.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+  return '<div class="recep-zikir-row"><div class="recep-zikir-name">'+(i+1)+'. Gün • '+name+'<small>1000 defa hedef'+(done?' • ✓ Tamamlandı':'')+'</small></div><div class="counter"><span class="count">'+Math.min(count,1000).toLocaleString('tr-TR')+' / 1.000</span><button type="button" class="btn plus" onclick="openLibraryZikirmatik(\\''+key+'\\',1000,\\''+safeName+'\\')">☾ Sayacı Aç</button></div></div>';
+ }).join('');
+ const todayDone=indices.every(i=>shabanIsComplete(i,year)),allDone=shabanZikirleri.every((_,i)=>shabanIsComplete(i,year));
+ const finalNote=allDone?'<div class="recep-status"><strong>Şaban ayı zikirleri tamamlandı.</strong><br>30. günün zikri de bittikten sonra 2 rekât şükür namazı kılınacak ve dua edilecek.</div>':'';
+ host.innerHTML='<div class="recep-day-card"><h3 class="recep-day-title">Şaban '+day+'. Gün</h3><div class="recep-day-sub">'+year+' Hicri yılı • Günlük hedef: '+(indices.length*1000).toLocaleString('tr-TR')+' zikir</div>'+rows+'<div class="recep-progress">30 zikrin tamamlananı: '+completed+' / 30</div>'+(todayDone?'<div class="recep-status">Bugünün zikir hedefi tamamlandı. Allah kabul etsin.</div>':'')+finalNote+'</div>';
+}
+function refreshSeasonalZikirleri(key){
+ if(key.startsWith('recep_'))renderRecepZikirleri(currentHijriInfo.day,currentHijriInfo.month,currentHijriInfo.year,currentHijriInfo.monthLength);
+ else if(key.startsWith('shaban_'))renderShabanZikirleri(currentHijriInfo.day,currentHijriInfo.month,currentHijriInfo.year,currentHijriInfo.monthLength);
+}
 function renderNefisZikirleri(){
  const host=document.getElementById('nefisZikirList');if(!host)return;
  host.innerHTML=nefisZikirleri.map((z,i)=>{
@@ -718,6 +756,7 @@ function render(){
  }catch(e){hijriText=''}
  currentHijriInfo={day:hijriDay,month:hijriMonth,year:hijriYear,monthLength:hijriMonthLength};
  renderRecepZikirleri(hijriDay,hijriMonth,hijriYear,hijriMonthLength);
+ renderShabanZikirleri(hijriDay,hijriMonth,hijriYear,hijriMonthLength);
  document.getElementById('hijriHint').textContent=(hijriText?hijriText+' • ':'')+weekdayNames[day]+' • Günlük zikir listen';const weekIndex=(day+6)%7;renderList('weekdayList',days[weekIndex],'week');renderList('evradList',evrad,'evrad');renderList('hibeList',hibe,'hibe');renderList('duaList',[['1','Dua']],'dua');
  document.getElementById('matikNumber').textContent=state.general||0;
  const items=[...days[weekIndex],...evrad,...hibe,[1,'Dua']],groups=['week','evrad','hibe','dua'];let total=items.length,completed=0;
@@ -743,9 +782,9 @@ function addZikirmatik(amount){
  if(activeZikirmatikStore==='library'){
   libraryState[activeZikirmatikKey]=libraryState[activeZikirmatikKey]||{count:0};
   libraryState[activeZikirmatikKey].count=(Number(libraryState[activeZikirmatikKey].count)||0)+Number(amount||0);
-  if(activeZikirmatikKey.startsWith('recep_')&&libraryState[activeZikirmatikKey].count>=activeZikirmatikTarget)libraryState[activeZikirmatikKey].done=true;
+  if((activeZikirmatikKey.startsWith('recep_')||activeZikirmatikKey.startsWith('shaban_'))&&libraryState[activeZikirmatikKey].count>=activeZikirmatikTarget)libraryState[activeZikirmatikKey].done=true;
   saveLibraryState();
-  if(activeZikirmatikKey.startsWith('recep_'))renderRecepZikirleri(currentHijriInfo.day,currentHijriInfo.month,currentHijriInfo.year,currentHijriInfo.monthLength);
+  if(activeZikirmatikKey.startsWith('recep_')||activeZikirmatikKey.startsWith('shaban_'))refreshSeasonalZikirleri(activeZikirmatikKey);
   else renderNefisZikirleri();
  }else{
   add(activeZikirmatikKey,amount,activeZikirmatikTarget);
@@ -762,7 +801,7 @@ function confirmZikirmatikReset(){
  if(!activeZikirmatikKey)return;
  if(activeZikirmatikStore==='library'){
   libraryState[activeZikirmatikKey]={count:0,done:false};saveLibraryState();
-  if(activeZikirmatikKey.startsWith('recep_'))renderRecepZikirleri(currentHijriInfo.day,currentHijriInfo.month,currentHijriInfo.year,currentHijriInfo.monthLength);
+  if(activeZikirmatikKey.startsWith('recep_')||activeZikirmatikKey.startsWith('shaban_'))refreshSeasonalZikirleri(activeZikirmatikKey);
   else renderNefisZikirleri();
  }else{
   state[activeZikirmatikKey]={count:0,done:false};save();render();
