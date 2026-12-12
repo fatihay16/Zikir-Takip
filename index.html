@@ -965,7 +965,7 @@ async function exportBackup(){
   const filename='zikir-takip-yedek-'+dateKey()+'.json';
   const content=JSON.stringify(payload,null,2);
   if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){
-   const nativeBackup=window.Capacitor.registerPlugin('FolderBackup');
+   const nativeBackup=({pickFolder:()=>window.Capacitor.nativePromise('FolderBackup','pickFolder',{}),saveBackup:(options)=>window.Capacitor.nativePromise('FolderBackup','saveBackup',options),pickBackup:()=>window.Capacitor.nativePromise('FolderBackup','pickBackup',{})});
    const folder=await nativeBackup.pickFolder();
    if(folder.cancelled)return;
    const saved=await nativeBackup.saveBackup({content,filename});
@@ -985,7 +985,7 @@ async function restoreBackup(event){
  try{
   let raw='';
   if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){
-   const nativeBackup=window.Capacitor.registerPlugin('FolderBackup');
+   const nativeBackup=({pickFolder:()=>window.Capacitor.nativePromise('FolderBackup','pickFolder',{}),saveBackup:(options)=>window.Capacitor.nativePromise('FolderBackup','saveBackup',options),pickBackup:()=>window.Capacitor.nativePromise('FolderBackup','pickBackup',{})});
    const picked=await nativeBackup.pickBackup();
    if(picked.cancelled)return;
    raw=picked.content;
