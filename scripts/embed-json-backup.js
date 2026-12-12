@@ -11,11 +11,10 @@ const marker = "let state={};try{state=JSON.parse(localStorage.getItem('zikirTak
 const libraryMarker = "let libraryState={};try{libraryState=JSON.parse(localStorage.getItem('zikirKutuphaneState')||'{}')||{};}catch(e){libraryState={};}";
 if (!html.includes(marker) || !html.includes(libraryMarker)) throw new Error('Uygulamanın kayıt başlangıç kodu bulunamadı.');
 const safeJson = JSON.stringify(backup).replace(/</g, '\\u003c');
-const bootstrap = 'window.__ZIKIR_EMBEDDED_BACKUP__=' + safeJson + ';\\n';
-const stateReplacement = "const __zikirEmbedded=window.__ZIKIR_EMBEDDED_BACKUP__||{};\nlet state={};try{const __local=JSON.parse(localStorage.getItem('zikirTakipState')||'{}')||{};if(!localStorage.getItem('zikirEmbeddedBackupImportedV1')){state=Object.assign({},__zikirEmbedded.daily||{},__local);localStorage.setItem('zikirTakipState',JSON.stringify(state));localStorage.setItem('zikirEmbeddedBackupImportedV1','1');localStorage.setItem('zikirSavedAt_daily',String(Date.now()));}else{state=__local;}}catch(e){state={};}";
-const libraryReplacement = "let libraryState={};try{const __localLibrary=JSON.parse(localStorage.getItem('zikirKutuphaneState')||'{}')||{};if(!localStorage.getItem('zikirEmbeddedBackupImportedV1')){libraryState=Object.assign({},__zikirEmbedded.library||{},__localLibrary);localStorage.setItem('zikirKutuphaneState',JSON.stringify(libraryState));localStorage.setItem('zikirSavedAt_library',String(Date.now()));}else{libraryState=__localLibrary;}}catch(e){libraryState={};}";
-html = html.replace(marker, stateReplacement);
+const bootstrap = 'window.__ZIKIR_EMBEDDED_BACKUP__=' + safeJson + ';' + String.fromCharCode(10);
+const stateReplacement = "const __zikirEmbedded=window.__ZIKIR_EMBEDDED_BACKUP__||{};\nlet state={};try{const __local=JSON.parse(localStorage.getItem('zikirTakipState')||'{}')||{};if(!localStorage.getItem('zikirEmbeddedDailyImportedV1')){state=Object.assign({},__zikirEmbedded.daily||{},__local);localStorage.setItem('zikirTakipState',JSON.stringify(state));localStorage.setItem('zikirEmbeddedDailyImportedV1','1');localStorage.setItem('zikirSavedAt_daily',String(Date.now()));}else{state=__local;}}catch(e){state={};}";
+const libraryReplacement = "let libraryState={};try{const __localLibrary=JSON.parse(localStorage.getItem('zikirKutuphaneState')||'{}')||{};if(!localStorage.getItem('zikirEmbeddedLibraryImportedV1')){libraryState=Object.assign({},__zikirEmbedded.library||{},__localLibrary);localStorage.setItem('zikirKutuphaneState',JSON.stringify(libraryState));localStorage.setItem('zikirEmbeddedLibraryImportedV1','1');localStorage.setItem('zikirSavedAt_library',String(Date.now()));}else{libraryState=__localLibrary;}}catch(e){libraryState={};}";
+html = html.replace(marker, bootstrap + stateReplacement);
 html = html.replace(libraryMarker, libraryReplacement);
-html = html.replace('let state={};', bootstrap + 'let state={};');
 fs.writeFileSync(htmlPath, html, 'utf8');
 console.log('GERCEK_GECMIS_JSON_UYGULAMA_ICINE_AKTARILDI', Object.keys(backup.daily).length);
