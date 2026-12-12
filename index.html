@@ -824,7 +824,7 @@ function addZikirmatik(amount){
   libraryState[activeZikirmatikKey].count=(Number(libraryState[activeZikirmatikKey].count)||0)+Number(amount||0);
   if((activeZikirmatikKey.startsWith('recep_')||activeZikirmatikKey.startsWith('shaban_')||activeZikirmatikKey.startsWith('ramazan_'))&&libraryState[activeZikirmatikKey].count>=activeZikirmatikTarget)libraryState[activeZikirmatikKey].done=true;
   saveLibraryState();
-  if(activeZikirmatikKey.startsWith('recep_')||activeZikirmatikKey.startsWith('shaban_'))refreshSeasonalZikirleri(activeZikirmatikKey);
+  if(activeZikirmatikKey.startsWith('recep_')||activeZikirmatikKey.startsWith('shaban_')||activeZikirmatikKey.startsWith('ramazan_'))refreshSeasonalZikirleri(activeZikirmatikKey);
   else renderNefisZikirleri();
  }else{
   add(activeZikirmatikKey,amount,activeZikirmatikTarget);
