@@ -1,52 +1,47 @@
-# Zikir Takip Android APK – kalıcı güncelleme notu
+# Zikir Takip APK – kalıcı teknik not
 
-Bu dosya, APK güncelleme sorununun tekrar yaşanmaması için proje içinde tutulur.
+## Mevcut kayıtlı GitHub secrets
 
-## Sabit kimlik
+Kullanıcı 12.12.2026 tarihinde Actions secrets sayfasında şu dört secret'ın zaten kayıtlı olduğunu doğruladı:
+- ANDROID_KEYSTORE_BASE64
+- ANDROID_KEYSTORE_PASSWORD
+- ANDROID_KEY_ALIAS
+- ANDROID_KEY_PASSWORD
 
-- Kalıcı applicationId: `com.fatihay16.zikirtakip.yeni`
-- `capacitor.config.json` içindeki `appId` kesinlikle değiştirilmemeli.
-- Eski `com.fatihay16.zikirtakip` kimliğine dönülmemeli. Telefonda ADB ile doğrulanan kurulu paket `.yeni` kimliğidir.
+Bunlar mevcut kalıcı release keystore içindir. Kullanıcıdan tekrar secret oluşturması veya yeni keystore üretmesi istenmemeli.
 
-## Asıl hata
+## Doğru tarihsel imza yöntemi
 
-12 Aralık 2026 tarihli Android Actions run `48987111144` günlüklerinde:
-- `Cache not found for input keys: zikir-takip-android-debug-keystore-v1`
-- İş bitiminde `Path Validation Error: Path(s) specified in the action for caching do(es) not exist`
+11.11.2026 commit'i `941162621c70b58c4116ba58e429f9b5255a82b2` bu dört secret'ı kullanıp `~/.android/zikir-release.jks` oluşturuyor ve `assembleRelease` ile imzalı APK üretiyordu.
 
-Workflow, `~/.android/debug.keystore` dosyasını oluşturmadan cache'lemeye çalışıyordu. Runner'lar farklı geçici debug anahtarları kullandığı için APK sertifikaları değişti. Android, aynı packageId olsa bile farklı sertifikayla imzalanmış APK'yı güncelleme olarak kabul etmez.
+Sonraki commit `251d4409b53b993b8c1753ae8f6c0298e409cfe4` bu yöntemi bırakıp `~/.android/debug.keystore` için Actions cache kullandı. 12 Aralık 2026 run `48987111144` loglarında cache miss ve cache path validation hatası görüldü. Debug keystore kalıcı değildi; build'ler arasında imza değişti.
 
-## Kalıcı çözüm
+## Güncel düzeltme (12.12.2026)
 
-- `.github/workflows/android-apk.yml` artık cache kullanmaz.
-- Sabit debug keystore, `ANDROID_DEBUG_KEYSTORE_BASE64` adlı GitHub Actions secret'ından alınır.
-- Her build aynı `~/.android/debug.keystore` dosyasını kullanır.
-- APK `assembleDebug` ile üretilir; böylece `run-as` ile kontrollü veri kurtarma/taşıma mümkün kalır.
-- `versionCode`, GitHub Actions `run_number` değerinden otomatik artırılır.
-- Workflow beklenmeyen `appId` görürse derlemeyi durdurur.
-- Kalıcı imza anahtarının SHA-1 parmak izi: `92:B7:A4:55:A7:20:32:2F:CB:67:C3:0C:47:B9:01:B6:BB:05:55:29`
+Workflow commit: `909d75f1f6c869af7d92f2e757e9592c561abc37`
 
-## Tek seferlik GitHub secret kurulumu
+- Workflow mevcut dört secret'ı kullanır.
+- Debug keystore/cache kullanmaz.
+- Release APK üretir (`assembleRelease`).
+- versionCode'u Actions run_number ile artırır.
+- appId'nin `com.fatihay16.zikirtakip.yeni` olduğunu doğrular.
+- Üretilen APK'nın imzasını apksigner ile loglar.
 
-1. Verilen `zikir-takip-debug.keystore` dosyasını güvenli yerde sakla.
-2. Aynı klasördeki `BASE64_KOPYALA.bat` dosyasını çalıştır; anahtar Base64 olarak panoya kopyalanır.
-3. GitHub `fatihay16/Zikir-Takip` → Settings → Secrets and variables → Actions → New repository secret.
-4. Secret adı: `ANDROID_DEBUG_KEYSTORE_BASE64`
-5. Secret değeri: panodaki metin.
-6. Bundan sonra Actions → Android APK → Run workflow ile derlemeyi başlat.
+## Sabit paket kimliği ve geçiş
 
-Keystore dosyası repoya kesinlikle commit edilmemeli veya herkese açık paylaşılmamalı. Keystore kaybolursa aynı imza ile güncelleme yapılamaz.
+ADB ile telefonda görülen paket: `com.fatihay16.zikirtakip.yeni`. Bu nedenle mevcut kimlik değiştirilmedi.
 
-## Mevcut telefondaki kurulum için önemli geçiş
+DİKKAT: Kullanıcının telefondaki mevcut .yeni APK'sı geçici debug imzasıyla kurulmuş olabilir. Yeni release APK doğrudan üstüne yüklenmeden önce telefondaki mevcut APK sertifikası ile release keystore sertifikası karşılaştırılmalı. İmza farklıysa Android güncellemeyi reddeder. Bu durumda uygulama kaldırılmadan önce veri aktarımı ve ham WebView yedeğinin yeni APK'da doğrulanması şarttır.
 
-Telefonda kurulu `com.fatihay16.zikirtakip.yeni` uygulaması, önceki geçici Actions debug sertifikalarından biriyle imzalı. Yeni sabit anahtarla imzalanan ilk APK doğrudan üstüne kurulamaz. İlk geçişte:
-- Eski APK ve WebView verileri bilgisayarda saklanmalı.
-- Mevcut `zikir-verileri.tar` arşivindeki Local Storage ve IndexedDB dosyaları yeni uygulamaya geri yüklenmeli.
-- Ancak yedek doğrulandıktan sonra eski paket kaldırılıp sabit imzalı APK kurulmalı.
-- Bu ilk geçişten sonra aynı appId + aynı keystore + artan versionCode ile normal APK güncellemeleri çalışmalı.
+## Veri koruma
 
-**Yasaklar:** appId değiştirme; keystore'u yenileme; cache'e güvenerek imza üretme; kullanıcıya yedeği doğrulamadan eski APK'yı sildirme.
+Kullanıcının elinde:
+- zikir-tam-yedek.tar
+- zikir-tam-yedek-GUVENLI-KOPYA.tar
+- zikir-verileri.tar
+
+Bu dosyalar saklanmalı. Eski APK silinmemeli, veriler temizlenmemeli.
 
 ## Yedekleme
 
-Mevcut JS `<a download>` yöntemi Android Capacitor WebView'de dosyayı gerçekten kaydetmiyor. Bu nedenle ayrıca Capacitor Filesystem + Share / Android belge kaydetme akışıyla düzeltilmeli. Kullanıcıda ham WebView yedeği var; bu yedek kaybedilmemeli.
+HTML `<a download>` yöntemi Android Capacitor WebView'de gerçek dosya kaydı yapmıyor. Native Filesystem + Share veya ACTION_CREATE_DOCUMENT akışı eklenmeli.
