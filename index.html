@@ -579,6 +579,15 @@ function idbWrite(key,value){
   tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error||new Error('Kayıt yazılamadı'));tx.onabort=()=>reject(tx.error||new Error('Kayıt iptal edildi'));
  }));
 }
+function idbWriteMany(entries){
+ return openZikirDatabase().then(db=>new Promise((resolve,reject)=>{
+  const tx=db.transaction('records','readwrite'),store=tx.objectStore('records');
+  for(const [key,value] of entries)store.put(value,key);
+  tx.oncomplete=()=>resolve(true);
+  tx.onerror=()=>reject(tx.error||new Error('Kayıt yazılamadı'));
+  tx.onabort=()=>reject(tx.error||new Error('Kayıt işlemi iptal edildi'));
+ }));
+}
 function writePersistentCopy(key,data){
  const updatedAt=Date.now();
  const localKey=key==='daily'?'zikirTakipState':'zikirKutuphaneState';
@@ -978,12 +987,16 @@ async function restoreBackup(event){
   const parsed=JSON.parse(await file.text());
   const restored=parsed&&parsed.state&&typeof parsed.state==='object'&&!Array.isArray(parsed.state)?parsed.state:parsed;
   if(!restored||typeof restored!=='object'||Array.isArray(restored))throw new Error('Geçersiz yedek');
-  const restoredLibrary=parsed&&parsed.libraryState&&typeof parsed.libraryState==='object'&&!Array.isArray(parsed.libraryState)?parsed.libraryState:{};
+  // Eski yedeklerde libraryState yoksa mevcut kütüphane kayıtlarını koru.
+  const hasLibrary=parsed&&Object.prototype.hasOwnProperty.call(parsed,'libraryState');
+  const restoredLibrary=hasLibrary&&parsed.libraryState&&typeof parsed.libraryState==='object'&&!Array.isArray(parsed.libraryState)?parsed.libraryState:libraryState;
   const nextDaily={...restored},nextLibrary={...restoredLibrary};
   const stamp=Date.now();
-  // Önce iki veri deposuna da yaz; hata olursa ekrandaki mevcut kayıtları değiştirme.
-  await idbWrite('daily',{data:nextDaily,updatedAt:stamp});
-  await idbWrite('library',{data:nextLibrary,updatedAt:stamp});
+  // İki kayıt tek IndexedDB transaction'ında yazılır; biri başarısızsa ikisi de iptal olur.
+  await idbWriteMany([
+   ['daily',{data:nextDaily,updatedAt:stamp}],
+   ['library',{data:nextLibrary,updatedAt:stamp}]
+  ]);
   localStorage.setItem('zikirTakipState',JSON.stringify(nextDaily));
   localStorage.setItem('zikirKutuphaneState',JSON.stringify(nextLibrary));
   localStorage.setItem('zikirSavedAt_daily',String(stamp));
