@@ -47,7 +47,7 @@ public class MainActivity extends BridgeActivity {
             } else {
                 String n = f.getName();
                 if ((n.endsWith(".ldb") && f.length() > 512)
-                        || (n.matches("[0-9]+\\.log") && f.length() > 1024)) {
+                        || (n.endsWith(".log") && f.length() > 1024)) {
                     return true;
                 }
             }
