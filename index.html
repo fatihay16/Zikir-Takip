@@ -384,6 +384,10 @@ html[data-theme="dark"] .mobile-nav{background:rgba(8,29,20,.98);border-color:#8
           <div class="group-head purple"><span class="head-icon">☾</span> Şaban Ayında Çekilecek Zikirler</div>
           <div id="shabanZikirContent"></div>
         </div>
+        <div class="group" id="ramazanHomeSection" style="display:none">
+          <div class="group-head teal"><span class="head-icon">☾</span> Ramazan Ayı Zikirleri</div>
+          <div id="ramazanZikirContent"></div>
+        </div>
         <div class="group"><div class="group-head"><span class="head-icon">✧</span> Manevi Güçler İçin Zikirler</div><div id="weekdayList"></div></div>
         <div class="group"><div class="group-head"><span class="head-icon">▤</span> Günlük Evradı Şerif</div><div id="evradList"></div></div>
         <div class="group"><div class="group-head gold"><span class="head-icon">☾</span> Günlük Hibe Edilenler</div><div id="hibeList"></div></div>
@@ -535,6 +539,17 @@ const shabanZikirleri=[
  'Yâ Kayyûm','Yâ Samed','Yâ Muahhir','Yâ Afuvv','Yâ Zü’l-Celâli ve’l-İkrâm',
  'Yâ Ganiyy','Yâ Mâni','Yâ Dârr','Yâ Nûr','Yâ Hâdî','Yâ Bâkî','Yâ Reşîd'
 ];
+const ramazanZikirleri=[
+ 'Yâ Allah Yâ Rahmân','Yâ Allah Yâ Rahîm','Yâ Allah Yâ Azîz','Yâ Allah Yâ Mütekebbir',
+ 'Yâ Allah Yâ Gaffâr','Yâ Allah Yâ Rezzâk','Yâ Allah Yâ Fettâh','Yâ Hakk Yâ Semî',
+ 'Yâ Hakk Yâ Adl','Yâ Hakk Yâ Latîf','Yâ Hakk Yâ Halîm','Yâ Hakk Yâ Azîm',
+ 'Yâ Hakk Yâ Şekûr','Yâ Hakk Yâ Kebîr','Yâ Hayy Yâ Hasîb','Yâ Hayy Yâ Kerîm',
+ 'Yâ Hayy Yâ Vâsi','Yâ Hayy Yâ Vedûd','Yâ Hayy Yâ Hakk','Yâ Hayy Yâ Kaviyy',
+ 'Yâ Hayy Yâ Muhyî','Yâ Selâm Yâ Kayyûm','Yâ Selâm Yâ Samed','Yâ Selâm Yâ Kâdir',
+ 'Yâ Selâm Yâ Berr','Yâ Selâm Yâ Tevvâb','Yâ Selâm Yâ Afuvv','Yâ Selâm Yâ Zü’l-Celâli ve’l-İkrâm',
+ 'Yâ Nûr ve tevekkel alallâhi ve kefâ billâhi vekîlâ',
+ 'Yâ Bâkî yâ eyyühellezîne âmenû estaînû bissabri vessalât innallâhe meassâbirîn'
+];
 let state={};try{state=JSON.parse(localStorage.getItem('zikirTakipState')||'{}')||{};}catch(e){state={};}
 let libraryState={};try{libraryState=JSON.parse(localStorage.getItem('zikirKutuphaneState')||'{}')||{};}catch(e){libraryState={};}
 
@@ -671,6 +686,30 @@ function renderShabanZikirleri(day,month,year,monthLength){
 function refreshSeasonalZikirleri(key){
  if(key.startsWith('recep_'))renderRecepZikirleri(currentHijriInfo.day,currentHijriInfo.month,currentHijriInfo.year,currentHijriInfo.monthLength);
  else if(key.startsWith('shaban_'))renderShabanZikirleri(currentHijriInfo.day,currentHijriInfo.month,currentHijriInfo.year,currentHijriInfo.monthLength);
+ else if(key.startsWith('ramazan_'))renderRamazanZikirleri(currentHijriInfo.day,currentHijriInfo.month,currentHijriInfo.year,currentHijriInfo.monthLength);
+}
+function ramazanRecordKey(year,index){return 'ramazan_'+year+'_'+(index+1)}
+function ramazanIsComplete(index,year){
+ const rec=libraryState[ramazanRecordKey(year,index)]||{};
+ return !!rec.done||(Number(rec.count)||0)>=1000;
+}
+function renderRamazanZikirleri(day,month,year,monthLength){
+ const host=document.getElementById('ramazanZikirContent'),section=document.getElementById('ramazanHomeSection');if(!host||!section)return;
+ if(month!=='Ramazan'||!day){section.style.display='none';host.innerHTML='';return;}
+ section.style.display='block';
+ let indices=[day-1];
+ if(monthLength===29&&day===29)indices=[28,29];
+ if(day<1||day>30)indices=[];
+ if(!indices.length){host.innerHTML='<div class="recep-outside">Ramazan ayının zikir listesi bu Hicri gün için mevcut değil.</div>';return;}
+ const completed=ramazanZikirleri.filter((_,i)=>ramazanIsComplete(i,year)).length;
+ const rows=indices.map(i=>{
+  const key=ramazanRecordKey(year,i),rec=libraryState[key]||{},count=Number(rec.count)||0,done=ramazanIsComplete(i,year),name=ramazanZikirleri[i];
+  const safeName=name.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+  return '<div class="recep-zikir-row"><div class="recep-zikir-name">'+(i+1)+'. Gün • '+name+'<small>1000 defa hedef'+(done?' • ✓ Tamamlandı':'')+'</small></div><div class="counter"><span class="count">'+Math.min(count,1000).toLocaleString('tr-TR')+' / 1.000</span><button type="button" class="btn plus" onclick="openLibraryZikirmatik(\\''+key+'\\',1000,\\''+safeName+'\\')">☾ Sayacı Aç</button></div></div>';
+ }).join('');
+ const todayDone=indices.every(i=>ramazanIsComplete(i,year)),allDone=ramazanZikirleri.every((_,i)=>ramazanIsComplete(i,year));
+ const finalNote=allDone?'<div class="recep-status"><strong>Ramazan ayı zikirleri tamamlandı.</strong><br>30. günün zikri bittikten sonra gece 2 rekât şükür namazı kılınacak; Yüce Allah’a kalben dua edilip tevbe edilecek.</div>':'';
+ host.innerHTML='<div class="recep-day-card"><h3 class="recep-day-title">Ramazan '+day+'. Gün</h3><div class="recep-day-sub">'+year+' Hicri yılı • Günlük hedef: '+(indices.length*1000).toLocaleString('tr-TR')+' zikir</div>'+rows+'<div class="recep-progress">30 zikrin tamamlananı: '+completed+' / 30</div>'+(todayDone?'<div class="recep-status">Bugünün zikir hedefi tamamlandı. Allah kabul etsin.</div>':'')+finalNote+'</div>';
 }
 function renderNefisZikirleri(){
  const host=document.getElementById('nefisZikirList');if(!host)return;
@@ -757,6 +796,7 @@ function render(){
  currentHijriInfo={day:hijriDay,month:hijriMonth,year:hijriYear,monthLength:hijriMonthLength};
  renderRecepZikirleri(hijriDay,hijriMonth,hijriYear,hijriMonthLength);
  renderShabanZikirleri(hijriDay,hijriMonth,hijriYear,hijriMonthLength);
+ renderRamazanZikirleri(hijriDay,hijriMonth,hijriYear,hijriMonthLength);
  document.getElementById('hijriHint').textContent=(hijriText?hijriText+' • ':'')+weekdayNames[day]+' • Günlük zikir listen';const weekIndex=(day+6)%7;renderList('weekdayList',days[weekIndex],'week');renderList('evradList',evrad,'evrad');renderList('hibeList',hibe,'hibe');renderList('duaList',[['1','Dua']],'dua');
  document.getElementById('matikNumber').textContent=state.general||0;
  const items=[...days[weekIndex],...evrad,...hibe,[1,'Dua']],groups=['week','evrad','hibe','dua'];let total=items.length,completed=0;
@@ -782,7 +822,7 @@ function addZikirmatik(amount){
  if(activeZikirmatikStore==='library'){
   libraryState[activeZikirmatikKey]=libraryState[activeZikirmatikKey]||{count:0};
   libraryState[activeZikirmatikKey].count=(Number(libraryState[activeZikirmatikKey].count)||0)+Number(amount||0);
-  if((activeZikirmatikKey.startsWith('recep_')||activeZikirmatikKey.startsWith('shaban_'))&&libraryState[activeZikirmatikKey].count>=activeZikirmatikTarget)libraryState[activeZikirmatikKey].done=true;
+  if((activeZikirmatikKey.startsWith('recep_')||activeZikirmatikKey.startsWith('shaban_')||activeZikirmatikKey.startsWith('ramazan_'))&&libraryState[activeZikirmatikKey].count>=activeZikirmatikTarget)libraryState[activeZikirmatikKey].done=true;
   saveLibraryState();
   if(activeZikirmatikKey.startsWith('recep_')||activeZikirmatikKey.startsWith('shaban_'))refreshSeasonalZikirleri(activeZikirmatikKey);
   else renderNefisZikirleri();
