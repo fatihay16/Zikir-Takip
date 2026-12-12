@@ -442,7 +442,7 @@ html[data-theme="dark"] .mobile-nav{background:rgba(8,29,20,.98);border-color:#8
         <h3 style="font-weight:normal;margin:0 0 8px">Kayıtların</h3>
         <p style="color:#7d806f;line-height:1.6">Sayaçların internet üzerinden hiçbir yere gönderilmez. Cihazında IndexedDB ve ikinci kopya olarak tarayıcı belleğinde saklanır. Tarayıcı verilerini veya uygulama verilerini tamamen silersen kayıtlar yine kaybolabilir.</p><p id="storageStatus" style="font-size:13px;color:#287247;margin:8px 0 12px">Yerel kayıt sistemi hazırlanıyor…</p>
         <button id="backupExportButton" class="btn reset" onclick="exportBackup()" disabled>⬇　Yedeği indir</button>
-        <button id="backupRestoreButton" class="btn reset" onclick="document.getElementById('restoreFile').click()" disabled>⬆　Yedekten geri yükle</button>
+        <button id="backupRestoreButton" class="btn reset" onclick="restoreBackup()" disabled>⬆　Yedekten geri yükle</button>
         <input id="restoreFile" type="file" accept="application/json" class="hidden" onchange="restoreBackup(event)">
         <div class="divider"></div>
         <p style="font-size:13px;color:#8b7650">Not: Yedek dosyanı güvenli bir yerde sakla. Başka telefona geçerken bu dosyayı kullanabilirsin.</p>
@@ -981,6 +981,7 @@ async function exportBackup(){
 }
 async function restoreBackup(event){
  let file=event&&event.target&&event.target.files?event.target.files[0]:null;
+ if(!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())&&!file){document.getElementById('restoreFile').click();return;}
  try{
   let raw='';
   if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){
