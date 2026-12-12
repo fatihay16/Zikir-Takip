@@ -78,7 +78,7 @@ jobs:
           p = Path("app/build.gradle")
           s = p.read_text()
           number = os.environ["BUILD_NUMBER"]
-          s, n = re.subn(r"(?m)^(\\s*versionCode\\s+)\\d+", lambda m: m.group(1) + number, s, count=1)
+          s, n = re.subn(r"(?m)^(\s*versionCode\s+)\d+", lambda m: m.group(1) + number, s, count=1)
           if n != 1:
               raise SystemExit("versionCode satırı bulunamadı; APK oluşturulmadı.")
           p.write_text(s)
@@ -114,11 +114,11 @@ jobs:
           release_pos = s.find("release {", build_types)
           if release_pos < 0:
               raise SystemExit("Release yapılandırması bulunamadı")
-          line_end = s.find("\\n", release_pos)
+          line_end = s.find("\n", release_pos)
           if line_end < 0:
               raise SystemExit("Release yapılandırması okunamadı")
           if "signingConfig signingConfigs.release" not in s[release_pos:release_pos + 1200]:
-              s = s[:line_end + 1] + "            signingConfig signingConfigs.release\\n" + s[line_end + 1:]
+              s = s[:line_end + 1] + "            signingConfig signingConfigs.release\n" + s[line_end + 1:]
           p.write_text(s)
           PY
 
