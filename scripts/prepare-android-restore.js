@@ -34,9 +34,25 @@ public class MainActivity extends BridgeActivity {
         return getFilesDir().getParentFile();
     }
 
-    private boolean hasFiles(File dir) {
-        String[] list = dir.list();
-        return dir.exists() && list != null && list.length > 0;
+    // WebView ilk açılışta boş LOG/LOCK/CURRENT dosyaları oluşturabilir.
+    // Bunları gerçek kullanıcı verisi sanıp yedeği atlamamak için yalnızca
+    // dolu LevelDB veri dosyalarını mevcut kayıt kabul ediyoruz.
+    private boolean hasMeaningfulDatabaseFiles(File dir) {
+        if (!dir.exists()) return false;
+        File[] list = dir.listFiles();
+        if (list == null) return false;
+        for (File f : list) {
+            if (f.isDirectory()) {
+                if (hasMeaningfulDatabaseFiles(f)) return true;
+            } else {
+                String n = f.getName();
+                if ((n.endsWith(".ldb") && f.length() > 512)
+                        || (n.matches("[0-9]+\\.log") && f.length() > 1024)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private int readBlock(InputStream in, byte[] block) throws IOException {
@@ -99,10 +115,11 @@ public class MainActivity extends BridgeActivity {
 
         File profile = new File(data, "app_webview/Default/IndexedDB");
         File local = new File(data, "app_webview/Default/Local Storage/leveldb");
-        if (hasFiles(profile) || hasFiles(local)) {
-            Log.i(TAG, "Mevcut WebView verisi bulundu; ham yedek üzerine yazılmadı.");
+        if (hasMeaningfulDatabaseFiles(profile) || hasMeaningfulDatabaseFiles(local)) {
+            Log.i(TAG, "Gerçek WebView kayıtları bulundu; mevcut kullanıcı verisi korundu.");
             return;
         }
+        Log.i(TAG, "Boş WebView deposu algılandı; gömülü zikir yedeği kuruluyor.");
 
         int restored = 0;
         try (InputStream in = new BufferedInputStream(getAssets().open("public/zikir-kurtarma.tar"))) {
