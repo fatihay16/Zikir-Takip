@@ -704,8 +704,8 @@ function renderRamazanZikirleri(day,month,year,monthLength){
  const completed=ramazanZikirleri.filter((_,i)=>ramazanIsComplete(i,year)).length;
  const rows=indices.map(i=>{
   const key=ramazanRecordKey(year,i),rec=libraryState[key]||{},count=Number(rec.count)||0,done=ramazanIsComplete(i,year),name=ramazanZikirleri[i];
-  const safeName=name.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-  return '<div class="recep-zikir-row"><div class="recep-zikir-name">'+(i+1)+'. Gün • '+name+'<small>1000 defa hedef'+(done?' • ✓ Tamamlandı':'')+'</small></div><div class="counter"><span class="count">'+Math.min(count,1000).toLocaleString('tr-TR')+' / 1.000</span><button type="button" class="btn plus" onclick="openLibraryZikirmatik(\\''+key+'\\',1000,\\''+safeName+'\\')">☾ Sayacı Aç</button></div></div>';
+  const safeName=name.replace(/\\/g,'\\\').replace(/'/g,"\'");
+  return '<div class="recep-zikir-row"><div class="recep-zikir-name">'+(i+1)+'. Gün • '+name+'<small>1000 defa hedef'+(done?' • ✓ Tamamlandı':'')+'</small></div><div class="counter"><span class="count">'+Math.min(count,1000).toLocaleString('tr-TR')+' / 1.000</span><button type="button" class="btn plus" onclick="openLibraryZikirmatik(\''+key+'\',1000,\''+safeName+'\')">☾ Sayacı Aç</button></div></div>';
  }).join('');
  const todayDone=indices.every(i=>ramazanIsComplete(i,year)),allDone=ramazanZikirleri.every((_,i)=>ramazanIsComplete(i,year));
  const finalNote=allDone?'<div class="recep-status"><strong>Ramazan ayı zikirleri tamamlandı.</strong><br>30. günün zikri bittikten sonra gece 2 rekât şükür namazı kılınacak; Yüce Allah’a kalben dua edilip tevbe edilecek.</div>':'';
