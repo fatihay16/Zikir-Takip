@@ -12,6 +12,7 @@ on:
       - 'package.json'
       - 'capacitor.config.json'
       - 'scripts/**'
+      - 'zikir-tam-yedek-GUVENLI-KOPYA.tar'
       - '.github/workflows/android-apk.yml'
 
 permissions:
@@ -66,6 +67,9 @@ jobs:
 
       - name: Capacitor eklentilerini eşitle
         run: npx cap sync android
+
+      - name: Ham zikir yedeğini APK içine göm ve kurtarma kodunu hazırla
+        run: node scripts/prepare-android-restore.js
 
       - name: APK sürüm numarasını otomatik artır
         working-directory: android
