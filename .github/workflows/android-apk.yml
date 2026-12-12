@@ -62,6 +62,13 @@ jobs:
       - name: Web dosyalarını hazırla
         run: npm run build:web
 
+      - name: Yedekteki gerçek zikir kayıtlarını incele
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libleveldb-dev
+          python -m pip install plyvel
+          python tools/inspect_backup.py
+
       - name: Android projesini oluştur
         run: npx cap add android
 
