@@ -35,12 +35,24 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      # Önceki APK'lerde kullanılan debug sertifikasını koru.
-      - name: Önceki Android imza anahtarını geri yükle
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: zikir-takip-android-debug-keystore-v1
+      # Cache yok: her derlemede aynı, kullanıcıya ait kalıcı anahtar kullanılır.
+      - name: Kalıcı Android imza anahtarını hazırla
+        env:
+          ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_DEBUG_KEYSTORE_BASE64" ]; then
+            echo "::error::ANDROID_DEBUG_KEYSTORE_BASE64 GitHub Actions secret'i tanımlanmamış. APK_GUNCELLEME_KALICI_NOT.md dosyasındaki kurulumu yap."
+            exit 1
+          fi
+          mkdir -p "$HOME/.android"
+          printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+          test -s "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
+          echo "KALICI APK IMZA ANAHTARI HAZIR"
+
+      - name: Uygulama kimliğini doğrula
+        run: |
+          node -e "const c=require('./capacitor.config.json'); if(c.appId!=='com.fatihay16.zikirtakip.yeni') { console.error('Beklenmeyen appId: '+c.appId); process.exit(1); }"
 
       - name: Bağımlılıkları yükle
         run: npm install
@@ -54,9 +66,34 @@ jobs:
       - name: Capacitor eklentilerini eşitle
         run: npx cap sync android
 
-      - name: Aynı imzayla APK oluştur
+      - name: APK sürüm numarasını otomatik artır
+        working-directory: android
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          p = Path("app/build.gradle")
+          s = p.read_text()
+          number = os.environ["BUILD_NUMBER"]
+          s, n = re.subn(r"(?m)^(\s*versionCode\s+)\d+", lambda m: m.group(1) + number, s, count=1)
+          if n != 1:
+              raise SystemExit("versionCode satırı bulunamadı; APK oluşturulmadı.")
+          p.write_text(s)
+          PY
+
+      - name: Kalıcı imzayla APK oluştur
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug
+
+      - name: APK imzasını doğrula
+        working-directory: android
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
 
       - name: APK dosyasını paylaş
         uses: actions/upload-artifact@v4
