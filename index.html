@@ -962,54 +962,47 @@ async function exportBackup(){
   await persistenceQueue;
   await Promise.all([idbWrite('daily',{data:state,updatedAt:Date.now()}),idbWrite('library',{data:libraryState,updatedAt:Date.now()})]);
   const payload={version:2,exportedAt:new Date().toISOString(),state,libraryState};
-  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
   const filename='zikir-takip-yedek-'+dateKey()+'.json';
-  const file=new File([blob],filename,{type:'application/json'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
-   await navigator.share({title:'Zikir Takip yedeği',files:[file]});
-   flashMessage('Yedek paylaşım ekranı açıldı');
+  const content=JSON.stringify(payload,null,2);
+  if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){
+   const nativeBackup=window.Capacitor.registerPlugin('FolderBackup');
+   const folder=await nativeBackup.pickFolder();
+   if(folder.cancelled)return;
+   const saved=await nativeBackup.saveBackup({content,filename});
+   flashMessage('Yedek kaydedildi: '+saved.filename);
+   alert('Yedek başarıyla kaydedildi.\nDosya: '+saved.filename+'\nSeçtiğin klasöre kaydedildi.');
    return;
   }
-  const url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download=filename;a.style.display='none';document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),30000);
-  flashMessage('Yedek dosyası hazırlanıyor');
- }catch(e){
-  if(e&&e.name==='AbortError')return;
-  console.error('Yedek oluşturulamadı:',e);
-  alert('Yedek oluşturulamadı. Tekrar deneyin.');
- }
+  const blob=new Blob([content],{type:'application/json'});
+  const file=new File([blob],filename,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){await navigator.share({title:'Zikir Takip yedeği',files:[file]});flashMessage('Yedek paylaşım ekranı açıldı');return;}
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);flashMessage('Yedek dosyası hazırlanıyor');
+ }catch(e){if(e&&e.name==='AbortError')return;console.error('Yedek oluşturulamadı:',e);alert('Yedek oluşturulamadı: '+(e.message||e));}
 }
 async function restoreBackup(event){
- const file=event.target.files?.[0];if(!file)return;
+ let file=event&&event.target&&event.target.files?event.target.files[0]:null;
  try{
+  let raw='';
+  if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){
+   const nativeBackup=window.Capacitor.registerPlugin('FolderBackup');
+   const picked=await nativeBackup.pickBackup();
+   if(picked.cancelled)return;
+   raw=picked.content;
+  }else{if(!file)return;raw=await file.text();}
   await initPersistentStorage();
-  const parsed=JSON.parse(await file.text());
+  const parsed=JSON.parse(raw);
   const restored=parsed&&parsed.state&&typeof parsed.state==='object'&&!Array.isArray(parsed.state)?parsed.state:parsed;
   if(!restored||typeof restored!=='object'||Array.isArray(restored))throw new Error('Geçersiz yedek');
-  // Eski yedeklerde libraryState yoksa mevcut kütüphane kayıtlarını koru.
   const hasLibrary=parsed&&Object.prototype.hasOwnProperty.call(parsed,'libraryState');
   const restoredLibrary=hasLibrary&&parsed.libraryState&&typeof parsed.libraryState==='object'&&!Array.isArray(parsed.libraryState)?parsed.libraryState:libraryState;
-  const nextDaily={...restored},nextLibrary={...restoredLibrary};
-  const stamp=Date.now();
-  // İki kayıt tek IndexedDB transaction'ında yazılır; biri başarısızsa ikisi de iptal olur.
-  await idbWriteMany([
-   ['daily',{data:nextDaily,updatedAt:stamp}],
-   ['library',{data:nextLibrary,updatedAt:stamp}]
-  ]);
-  localStorage.setItem('zikirTakipState',JSON.stringify(nextDaily));
-  localStorage.setItem('zikirKutuphaneState',JSON.stringify(nextLibrary));
-  localStorage.setItem('zikirSavedAt_daily',String(stamp));
-  localStorage.setItem('zikirSavedAt_library',String(stamp));
-  state=nextDaily;libraryState=nextLibrary;
-  render();renderNefisZikirleri();
-  flashMessage('Yedek başarıyla yüklendi');
- }catch(e){
-  console.error('Yedek geri yükleme hatası:',e);
-  alert('Yedek yüklenemedi. Dosyanın Zikir Takip JSON yedeği olduğundan emin olun. Mevcut kayıtlar değiştirilmedi.');
- }finally{event.target.value=''}
+  const nextDaily={...restored},nextLibrary={...restoredLibrary},stamp=Date.now();
+  await idbWriteMany([['daily',{data:nextDaily,updatedAt:stamp}],['library',{data:nextLibrary,updatedAt:stamp}]]);
+  localStorage.setItem('zikirTakipState',JSON.stringify(nextDaily));localStorage.setItem('zikirKutuphaneState',JSON.stringify(nextLibrary));
+  localStorage.setItem('zikirSavedAt_daily',String(stamp));localStorage.setItem('zikirSavedAt_library',String(stamp));
+  state=nextDaily;libraryState=nextLibrary;render();renderNefisZikirleri();flashMessage('Yedek başarıyla yüklendi');
+ }catch(e){console.error('Yedek geri yükleme hatası:',e);alert('Yedek yüklenemedi. '+(e.message||'Dosyanın Zikir Takip JSON yedeği olduğundan emin olun. Mevcut kayıtlar değiştirilmedi.'));}
+ finally{if(event&&event.target)event.target.value=''}
 }
-
 function applyTheme(theme){
  const dark=theme==='dark';
  document.documentElement.dataset.theme=dark?'dark':'light';
