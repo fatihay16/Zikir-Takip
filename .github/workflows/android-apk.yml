@@ -69,14 +69,14 @@ jobs:
           python -m pip install plyvel
           python tools/inspect_backup.py
 
-      - name: Geçmiş zikir kayıtlarını JSON olarak uygulamaya aktar
-        run: node scripts/embed-json-backup.js
-
       - name: Android projesini oluştur
         run: npx cap add android
 
       - name: Capacitor eklentilerini eşitle
         run: npx cap sync android
+
+      - name: Geçmiş zikir kayıtlarını JSON olarak uygulamaya aktar
+        run: node scripts/embed-json-backup.js
 
       - name: Ham zikir yedeğini APK içine göm ve kurtarma kodunu hazırla
         run: node scripts/prepare-android-restore.js
