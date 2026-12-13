@@ -12,7 +12,6 @@ on:
       - 'package.json'
       - 'capacitor.config.json'
       - 'scripts/**'
-      - 'zikir-tam-yedek-GUVENLI-KOPYA.tar'
       - '.github/workflows/android-apk.yml'
 
 permissions:
@@ -62,23 +61,13 @@ jobs:
       - name: Web dosyalarını hazırla
         run: npm run build:web
 
-      - name: Yedekteki gerçek zikir kayıtlarını incele
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libleveldb-dev
-          python -m pip install plyvel
-          python tools/inspect_backup.py
-
       - name: Android projesini oluştur
         run: npx cap add android
 
       - name: Capacitor eklentilerini eşitle
         run: npx cap sync android
 
-      - name: Geçmiş zikir kayıtlarını JSON olarak uygulamaya aktar
-        run: node scripts/embed-json-backup.js
-
-      - name: Ham zikir yedeğini APK içine göm ve kurtarma kodunu hazırla
+      - name: Yalnızca yedekleme ve geri yükleme eklentisini hazırla
         run: node scripts/prepare-android-restore.js
 
       - name: APK sürüm numarasını otomatik artır
@@ -145,18 +134,21 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: chmod +x gradlew && ./gradlew assembleRelease
 
-      - name: APK imzasını doğrula
+      - name: APK imzasını ve paket kimliğini doğrula
         working-directory: android
         run: |
           APK="app/build/outputs/apk/release/app-release.apk"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
+          test -n "$AAPT"
           "$APKSIGNER" verify --verbose --print-certs "$APK"
+          "$AAPT" dump badging "$APK" | grep -F "package: name='com.fatihay16.zikirtakip.yeni'"
 
       - name: APK dosyasını paylaş
         uses: actions/upload-artifact@v4
         with:
-          name: gunluk-zikir-takip-android-apk
+          name: gunluk-zikir-takip-temiz-android-apk
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
