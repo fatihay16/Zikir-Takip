@@ -675,7 +675,7 @@ function renderRecepZikirleri(day,month,year,monthLength){
  const rows=indices.map(i=>{
   const key=recepRecordKey(year,i),rec=libraryState[key]||{},count=Number(rec.count)||0,done=recepIsComplete(i,year),name=recepZikirleri[i];
   const safeName=name.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-  return '<div class="recep-zikir-row"><div class="recep-zikir-name">'+(i+1)+'. Gün • '+name+'<small>1000 defa hedef'+(done?' • ✓ Tamamlandı':'')+'</small></div><div class="counter"><span class="count">'+Math.min(count,1000).toLocaleString('tr-TR')+' / 1.000</span><button type="button" class="btn plus" onclick="openLibraryZikirmatik(\''+key+'\',1000,\''+safeName+'\')">☾ Sayacı Aç</button></div></div>';
+  return '<div class="recep-zikir-row"><div class="recep-zikir-name">'+(i+1)+'. Gün • '+name+'<small>1000 defa hedef'+(done?' • ✓ Tamamlandı':'')+'</small></div><div class="counter"><span class="count">'+Math.min(count,1000).toLocaleString('tr-TR')+' / 1.000</span><button type="button" class="btn plus" onclick="openLibraryZikirmatik(\''+key+'\',1000,\''+safeName+'\')">☾ Sayacı Aç</button><button type="button" class="btn '+(done?'done':'complete')+'" '+(done?'disabled':'')+' data-key="'+key+'" onclick="completeSeasonalZikir(this.dataset.key)">'+(done?'✓ Tamamlandı':'Tamamla')+'</button></div></div>';
  }).join('');
  const todayDone=indices.every(i=>recepIsComplete(i,year)),allDone=recepZikirleri.every((_,i)=>recepIsComplete(i,year));
  const finalNote=allDone?'<div class="recep-status"><strong>Recep ayı zikirleri tamamlandı.</strong><br>30. günün zikri de bittikten sonra 2 rekât şükür namazı kılınacak ve dua edilecek.</div>':'';
@@ -698,11 +698,20 @@ function renderShabanZikirleri(day,month,year,monthLength){
  const rows=indices.map(i=>{
   const key=shabanRecordKey(year,i),rec=libraryState[key]||{},count=Number(rec.count)||0,done=shabanIsComplete(i,year),name=shabanZikirleri[i];
   const safeName=name.replace(/\\/g,'\\\').replace(/'/g,"\'");
-  return '<div class="recep-zikir-row"><div class="recep-zikir-name">'+(i+1)+'. Gün • '+name+'<small>1000 defa hedef'+(done?' • ✓ Tamamlandı':'')+'</small></div><div class="counter"><span class="count">'+Math.min(count,1000).toLocaleString('tr-TR')+' / 1.000</span><button type="button" class="btn plus" onclick="openLibraryZikirmatik(\''+key+'\',1000,\''+safeName+'\')">☾ Sayacı Aç</button></div></div>';
+  return '<div class="recep-zikir-row"><div class="recep-zikir-name">'+(i+1)+'. Gün • '+name+'<small>1000 defa hedef'+(done?' • ✓ Tamamlandı':'')+'</small></div><div class="counter"><span class="count">'+Math.min(count,1000).toLocaleString('tr-TR')+' / 1.000</span><button type="button" class="btn plus" onclick="openLibraryZikirmatik(\''+key+'\',1000,\''+safeName+'\')">☾ Sayacı Aç</button><button type="button" class="btn '+(done?'done':'complete')+'" '+(done?'disabled':'')+' data-key="'+key+'" onclick="completeSeasonalZikir(this.dataset.key)">'+(done?'✓ Tamamlandı':'Tamamla')+'</button></div></div>';
  }).join('');
  const todayDone=indices.every(i=>shabanIsComplete(i,year)),allDone=shabanZikirleri.every((_,i)=>shabanIsComplete(i,year));
  const finalNote=allDone?'<div class="recep-status"><strong>Şaban ayı zikirleri tamamlandı.</strong><br>30. günün zikri de bittikten sonra 2 rekât şükür namazı kılınacak ve dua edilecek.</div>':'';
  host.innerHTML='<div class="recep-day-card"><h3 class="recep-day-title">Şaban '+day+'. Gün</h3><div class="recep-day-sub">'+year+' Hicri yılı • Günlük hedef: '+(indices.length*1000).toLocaleString('tr-TR')+' zikir</div>'+rows+'<div class="recep-progress">30 zikrin tamamlananı: '+completed+' / 30</div>'+(todayDone?'<div class="recep-status">Bugünün zikir hedefi tamamlandı. Allah kabul etsin.</div>':'')+finalNote+'</div>';
+}
+function completeSeasonalZikir(key){
+ if(!key||!(key.startsWith('recep_')||key.startsWith('shaban_')||key.startsWith('ramazan_')))return;
+ const rec=libraryState[key]||(libraryState[key]={count:0,done:false});
+ rec.count=Math.max(Number(rec.count)||0,1000);
+ rec.done=true;
+ saveLibraryState();
+ refreshSeasonalZikirleri(key);
+ flashMessage('Gün tamamlandı olarak işaretlendi');
 }
 function refreshSeasonalZikirleri(key){
  if(key.startsWith('recep_'))renderRecepZikirleri(currentHijriInfo.day,currentHijriInfo.month,currentHijriInfo.year,currentHijriInfo.monthLength);
@@ -726,7 +735,7 @@ function renderRamazanZikirleri(day,month,year,monthLength){
  const rows=indices.map(i=>{
   const key=ramazanRecordKey(year,i),rec=libraryState[key]||{},count=Number(rec.count)||0,done=ramazanIsComplete(i,year),name=ramazanZikirleri[i];
   const safeName=name.replace(/\\/g,'\\\').replace(/'/g,"\'");
-  return '<div class="recep-zikir-row"><div class="recep-zikir-name">'+(i+1)+'. Gün • '+name+'<small>1000 defa hedef'+(done?' • ✓ Tamamlandı':'')+'</small></div><div class="counter"><span class="count">'+Math.min(count,1000).toLocaleString('tr-TR')+' / 1.000</span><button type="button" class="btn plus" onclick="openLibraryZikirmatik(\''+key+'\',1000,\''+safeName+'\')">☾ Sayacı Aç</button></div></div>';
+  return '<div class="recep-zikir-row"><div class="recep-zikir-name">'+(i+1)+'. Gün • '+name+'<small>1000 defa hedef'+(done?' • ✓ Tamamlandı':'')+'</small></div><div class="counter"><span class="count">'+Math.min(count,1000).toLocaleString('tr-TR')+' / 1.000</span><button type="button" class="btn plus" onclick="openLibraryZikirmatik(\''+key+'\',1000,\''+safeName+'\')">☾ Sayacı Aç</button><button type="button" class="btn '+(done?'done':'complete')+'" '+(done?'disabled':'')+' data-key="'+key+'" onclick="completeSeasonalZikir(this.dataset.key)">'+(done?'✓ Tamamlandı':'Tamamla')+'</button></div></div>';
  }).join('');
  const todayDone=indices.every(i=>ramazanIsComplete(i,year)),allDone=ramazanZikirleri.every((_,i)=>ramazanIsComplete(i,year));
  const finalNote=allDone?'<div class="recep-status"><strong>Ramazan ayı zikirleri tamamlandı.</strong><br>30. günün zikri bittikten sonra gece 2 rekât şükür namazı kılınacak; Yüce Allah’a kalben dua edilip tevbe edilecek.</div>':'';
